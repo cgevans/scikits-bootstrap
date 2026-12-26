@@ -93,8 +93,21 @@ class TestCI:
             ]
         )
         assert_allclose(
-            indices, np.array([[0, 1, 2, 1, 2], [0, 1, 2, 0, 1], [1, 2, 3, 1, 2]])
+            indices, np.array([[1, 2, 3, 2, 3], [0, 1, 2, 0, 1], [1, 2, 3, 1, 2]])
         )
+
+    def test_moving_block_full_length(self) -> None:
+        data = np.arange(5)
+        sample = next(boot.bootstrap_indices_moving_block(data, block_length=len(data)))
+        np.testing.assert_array_equal(sample, np.arange(len(data)))
+
+    def test_moving_block_unit_length(self) -> None:
+        data = np.arange(5)
+        blocks = boot.bootstrap_indices_moving_block(
+            data, n_samples=10, block_length=1, seed=self.seed
+        )
+        ordinary = boot.bootstrap_indices(data, n_samples=10, seed=self.seed)
+        np.testing.assert_array_equal(list(blocks), list(ordinary))
 
     def test_bootstrap_indices_moving_block_wrap(self) -> None:
         indices = np.array(

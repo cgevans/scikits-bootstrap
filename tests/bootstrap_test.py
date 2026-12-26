@@ -402,6 +402,18 @@ class TestCI:
         )
         assert_allclose(result, 0.368)
 
+    def test_pval_preserves_joint_statistics(self) -> None:
+        x = np.arange(1.0, 6.0)
+        # Each resample has opposite means, so their sum cannot be positive.
+        result = boot.pval(
+            (x, -x),
+            statfunction=lambda a, b: np.array([a.mean(), b.mean()]),
+            compfunction=lambda s: s.sum() > 0,
+            n_samples=500,
+            seed=self.seed,
+        )
+        assert result == 0
+
     def test_pval_default(self) -> None:
         result = boot.pval(
             self.z,

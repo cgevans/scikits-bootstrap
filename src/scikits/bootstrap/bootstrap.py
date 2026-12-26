@@ -853,8 +853,8 @@ def pval(
     stat: NDArrayAny = np.array(
         [statfunction(*(x[indices] for x in tdata)) for indices in bootindices]
     )
-    stat.sort(axis=0)
 
+    # Compare each resample as a whole, preserving any joint statistics.
     pval_stat = [compfunction(s) for s in stat]
     # print pval_stat
     return cast(

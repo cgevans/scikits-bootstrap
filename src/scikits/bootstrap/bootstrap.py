@@ -774,13 +774,10 @@ def bootstrap_indices_moving_block(
     n_blocks = int(ceil(n_obs / block_length))
     nexts = np.repeat(np.arange(0, block_length)[None, :], n_blocks, axis=0)
 
-    if wrap:
-        last_block = n_obs
-    else:
-        last_block = n_obs - block_length
+    n_starts = n_obs if wrap else n_obs - block_length + 1
 
     for _ in range(n_samples):
-        blocks = rng.integers(0, last_block, size=n_blocks)
+        blocks = rng.integers(0, n_starts, size=n_blocks)
         if not wrap:
             yield (blocks[:, None] + nexts).ravel()[:n_obs]
         else:

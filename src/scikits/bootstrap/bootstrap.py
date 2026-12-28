@@ -487,13 +487,13 @@ def ci(
             # Nvals are different for each data point. Not simple broadcasting.
             # Each set of nvals along axis 0 corresponds to the data at the same
             # point in other axes.
-            out = stat[(nvals, np.indices(nvals.shape)[1:].squeeze())]
+            out = stat[(nvals, *np.indices(nvals.shape)[1:])]
     elif output == "errorbar":
         if nvals.ndim == 1:
             out = np.abs(statfunction(*tdata) - stat[nvals])[np.newaxis].T  # type: ignore
         else:
             out = np.abs(
-                statfunction(*tdata) - stat[(nvals, np.indices(nvals.shape)[1:])]  # type: ignore
+                statfunction(*tdata) - stat[(nvals, *np.indices(nvals.shape)[1:])]  # type: ignore
             ).T.squeeze()
     else:
         raise ValueError("Output option {0} is not supported.".format(output))

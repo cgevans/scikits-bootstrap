@@ -321,6 +321,29 @@ class TestCI:
         assert_allclose(results1[:, 0], results2)
         assert_allclose(results1[:, 1], results3)
 
+    def test_bca_array_statistic_shapes(self) -> None:
+        data = np.vstack((self.x, self.y)).T
+        scalars = np.array(
+            [
+                boot.ci(data[:, i], np.mean, n_samples=1000, seed=self.seed)
+                for i in range(2)
+            ]
+        ).T
+        for shape, columns in [((1,), [0]), ((1, 2), [0, 1]), ((2, 2), [0, 1, 1, 0])]:
+
+            def statfun(a: Any) -> Any:
+                return np.mean(a, axis=0)[columns].reshape(shape)
+
+            result = boot.ci(data, statfun, n_samples=1000, seed=self.seed)
+            expected = scalars[:, columns].reshape((2, *shape))
+            assert result.shape == expected.shape
+            assert_allclose(result, expected)
+
+            errorbar = boot.ci(
+                data, statfun, n_samples=1000, seed=self.seed, output="errorbar"
+            )
+            assert_allclose(errorbar, np.abs(statfun(data) - expected).T.squeeze())
+
     def test_multi_fail(self) -> None:  # pragma: no cover
         assert_raises(
             ValueError,

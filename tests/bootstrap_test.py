@@ -400,6 +400,39 @@ class TestCI:
         results2 = boot.ci(self.data, method="pi", seed=self.seed)
         assert_allclose(results, results2)
 
+    @pytest.mark.skipif(not PANDAS_AVAILABLE, reason="pandas not available")
+    def test_ci_paired_dataframe(self) -> None:
+        frame = pd.DataFrame({"x": self.x, "y": self.y}, index=range(10, 16))
+
+        def difference(x: Sequence[Any], y: Sequence[Any]) -> Any:
+            return np.mean(x) - np.mean(y)
+
+        result = boot.ci(
+            frame,
+            difference,
+            multi="paired",
+            method="pi",
+            n_samples=500,
+            seed=self.seed,
+        )
+        expected = boot.ci(
+            (self.x, self.y), difference, method="pi", n_samples=500, seed=self.seed
+        )
+        assert_allclose(result, expected)
+
+    @pytest.mark.skipif(not PANDAS_AVAILABLE, reason="pandas not available")
+    def test_pval_paired_dataframe(self) -> None:
+        frame = pd.DataFrame({"x": self.x, "y": np.negative(self.x)})
+        frame.columns = ["value", "value"]
+        result = boot.pval(
+            frame,
+            lambda x, y: np.any(x != -y),
+            multi=True,
+            n_samples=50,
+            seed=self.seed,
+        )
+        assert result == 0
+
     def test_invalid_multi(self) -> None:
         with pytest.raises(
             ValueError, match=r"Value `wrong` for multi is not recognized."

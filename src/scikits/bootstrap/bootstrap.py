@@ -141,6 +141,7 @@ DataType = Union[
     Tuple[Union[NDArrayAny, Sequence[Any]], ...],
     NDArrayAny,
     "pandas.Series",
+    "pandas.DataFrame",
 ]
 SeedType = Union[
     None,
@@ -150,6 +151,13 @@ SeedType = Union[
     np.random.BitGenerator,
     np.random.Generator,
 ]
+
+
+def _multi_arrays(data: Iterable[Any]) -> tuple[NDArrayAny, ...]:
+    # DataFrame iteration yields column labels. items() also handles duplicate labels.
+    if hasattr(data, "columns") and hasattr(data, "items"):
+        return tuple(np.array(column) for _, column in data.items())
+    return tuple(np.array(x) for x in data)
 
 
 @overload
@@ -249,7 +257,8 @@ def ci(
         array. If a tuple of array_likes is passed, then samples from each array (along
         axis 0) are passed in order as separate parameters to the statfunction. The
         type of data (single array or tuple of arrays) can be explicitly specified
-        by the multi parameter.
+        by the multi parameter. With multi enabled, each column of a pandas
+        DataFrame is passed as a separate array, in column order.
     statfunction: function (data, weights=(weights, optional)) -> value
         This function should accept samples of data from ``data``. It is applied
         to these samples individually.
@@ -368,7 +377,7 @@ def ci(
     # Ensure that the data is actually an array. This isn't nice to pandas,
     # but pandas seems much much slower and the indices become a problem.
     if multi and isinstance(data, Iterable):
-        tdata: Tuple[NDArrayAny, ...] = tuple(np.array(x) for x in data)
+        tdata: Tuple[NDArrayAny, ...] = _multi_arrays(data)
         lengths = [x.shape[0] for x in tdata]
         if (len(np.unique(lengths)) > 1) and multi != "independent":
             raise ValueError(
@@ -807,7 +816,8 @@ def pval(
         array. If a tuple of array_likes is passed, then samples from each array (along
         axis 0) are passed in order as separate parameters to the statfunction. The
         type of data (single array or tuple of arrays) can be explicitly specified
-        by the multi parameter.
+        by the multi parameter. With multi enabled, each column of a pandas
+        DataFrame is passed as a separate array, in column order.
     statfunction: function (data, weights=(weights, optional)) -> value
         This function should accept samples of data from ``data``. It is applied
         to these samples individually.
@@ -844,7 +854,7 @@ def pval(
         data = np.array(data)
         tdata: Tuple[NDArrayAny, ...] = (data,)
     else:
-        tdata = tuple(np.array(x) for x in data)
+        tdata = _multi_arrays(data)
 
     # We don't need to generate actual samples; that would take more memory.
     # Instead, we can generate just the indices, and then apply the statfun
